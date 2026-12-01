@@ -1,0 +1,89 @@
+@font-face {
+  font-family: 'Google Sans Flex';
+  src: url('/fonts/google-sans-flex.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Libron;
+  src: url('/fonts/Libron-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Libron;
+  src: url('/fonts/Libron-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: Libron;
+  src: url('/fonts/Libron-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Libron;
+  src: url('/fonts/Libron-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #111110;
+  --surface: #1c1c19;
+  --inset: #282822;
+  --ink: #f5f4ed;
+  --muted: #aeada4;
+  --line: #494942;
+  --accent: #d4abfc;
+  --lavender: #d6c5fa;
+  --blue: #b6caff;
+  --violet: #d6c5fa;
+  --amber: #f6d38e;
+  --green: #d7fa67;
+  --rose: #f7b9ca;
+  --sans: 'Google Sans Flex', system-ui, sans-serif;
+  --reading: Libron, Georgia, serif;
+  --shell-width: 56rem;
+  --page-gutter: max(1.5rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --mobile-tabs-height: 3.75rem;
+  --mobile-bottom: calc(var(--mobile-tabs-height) + env(safe-area-inset-bottom, 0px));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); scrollbar-gutter: stable; }
+body { min-height: 100vh; display: flex; flex-direction: column; margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--sans); font-variation-settings: 'ROND' 100; }
+main { flex: 1; padding-block-end: 4rem; }
+button, input { font: inherit; }
+a { color: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+::selection { color: var(--bg); background: var(--accent); }
+.shell { width: min(var(--shell-width), calc(100% - 2 * var(--page-gutter))); margin-inline: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+::view-transition { background: var(--bg); }
+:root[data-page-motion] .page-content { animation: content-in 200ms ease-out both; }
+:root[data-tab-motion='recommendations'] { --tab-slide: 14px; }
+:root[data-tab-motion='writings'] { --tab-slide: -14px; }
+:root[data-tab-motion] main { overflow-x: clip; }
+:root[data-tab-motion] .page-content { animation: tab-in 240ms cubic-bezier(.22,.8,.25,1) both; }
+@keyframes content-in { from { opacity: .82; } to { opacity: 1; } }
+@keyframes tab-in { from { opacity: .78; transform: translateX(var(--tab-slide)); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 600px) {
+  :root { --page-gutter: max(1rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+  html { scroll-padding-block-end: calc(var(--mobile-bottom) + .5rem); }
+  main { padding-block-end: 2.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.01ms !important; }
+}

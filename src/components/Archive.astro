@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import { interactiveStories } from '../interactive-stories';
+import ArchiveExplorer from './ArchiveExplorer.svelte';
+import { categoryHref, recommendationCategories, type RecommendationCategory } from '../recommendation-categories';
+import { recommendationTransition, seriesTransition, writingCard, writingSeries } from '../story';
+
+type Series = ReturnType<typeof writingSeries>[number];
+type Props = { section: 'writing' } | { section: 'chapter'; series: Series } | { section: 'recommendation'; category?: RecommendationCategory };
+const props = Astro.props as Props;
+const { section } = props;
+const series = props.section === 'chapter' ? props.series : undefined;
+const category = props.section === 'recommendation' ? props.category : undefined;
+const writings = props.section === 'writing' ? await getCollection('writings') : [];
+const recommendations = props.section === 'recommendation'
+  ? (await getCollection('recommendations', ({ data }) => !category || category.kinds.includes(data.kind)))
+    .sort((a, b) => +b.data.added - +a.data.added)
+  : [];
+const categories = section === 'recommendation' && !category
+  ? recommendationCategories.map((value) => {
+    const entries = recommendations.filter(({ data }) => value.kinds.includes(data.kind));
+    return {
+      id: value.id,
+      label: value.label,
+      href: categoryHref(value),
+      count: entries.length,
+      cover: value.cover
+    };
+  })
+  : undefined;
+
+const writingItems = (series?.chapters ?? writings.filter(({ data }) => !data.series)).map((entry) => ({
+  ...writingCard(entry, series?.cover),
+  key: `writing/${entry.id}`,
+  description: series ? undefined : entry.data.dek,
+  tags: entry.data.tags
+}));
+const interactiveItems = section === 'writing'
+  ? interactiveStories(await getCollection('interactiveScenes')).map(({ id, opening, metadata, href }) => ({
+    key: `interactive/${id}`,
+    title: opening.data.title,
+    kind: 'Interactive story',
+    description: metadata.dek,
+    tags: metadata.tags,
+    thumbnail: metadata.cover,
+    href,
+    date: +metadata.published
+  }))
+  : [];
+const items = section === 'recommendation'
+  ? recommendations.map(({ id, data }) => ({
+    key: `recommendation/${id}`,
+    title: data.title,
+    kind: data.kind,
+    description: data.note,
+    thumbnail: data.cover,
+    largeCover: Boolean(data.cover),
+    details: data.creator,
+    tags: data.mood,
+    titleTransition: recommendationTransition(id),
+    date: +data.added,
+    href: `/recommendations/${id}/`
+  }))
+  : section === 'chapter'
+    ? writingItems
+    : [...writingItems, ...interactiveItems, ...writingSeries(writings).map((group) => ({
+      key: `series/${group.id}`,
+      title: group.title,
+      kind: 'Series',
+      details: `${group.chapters.length} ${group.chapters.length === 1 ? 'chapter' : 'chapters'}`,
+      tags: group.chapters.flatMap(({ data }) => data.tags),
+      thumbnail: group.cover,
+      largeCover: Boolean(group.cover),
+      seriesStatus: group.status,
+      titleTransition: seriesTransition(group.id, 'title'),
+      coverTransition: seriesTransition(group.id, 'cover'),
+      href: group.href,
+      date: group.updated
+    }))].sort((a, b) => b.date - a.date);
+---
+<div class="shell">
+  <ArchiveExplorer client:load {items} {section} {categories} />
+</div>

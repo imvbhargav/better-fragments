@@ -1,0 +1,53 @@
+---
+import { getCollection } from 'astro:content';
+import Archive from '../../../components/Archive.astro';
+import ReaderActions from '../../../components/ReaderActions.astro';
+import SharePanel from '../../../components/SharePanel.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { dateLabel, dateValue } from '../../../dates';
+import { seriesStatusLabel, seriesTransition, writingSeries } from '../../../story';
+import { seriesPreview } from '../../../social';
+
+export async function getStaticPaths() {
+  return writingSeries(await getCollection('writings')).map((series) => ({
+    params: { id: decodeURIComponent(series.id) },
+    props: { series }
+  }));
+}
+
+const { series } = Astro.props;
+const { cover } = series;
+const preview = seriesPreview(series);
+---
+<BaseLayout title={`${series.title} · Between Fragments`} social={preview}>
+  <header class="series-heading shell">
+    <ReaderActions back={{ href: `/#${seriesTransition(series.id, 'title')}`, label: 'Writings' }} />
+    <div class:list={['series-intro', { illustrated: cover }]}>
+      <div>
+        <p class="series-count">
+          <span>{series.chapters.length} {series.chapters.length === 1 ? 'chapter' : 'chapters'}</span>
+          <span>{seriesStatusLabel[series.status]}</span>
+          <time datetime={dateValue(series.updated)}>{dateLabel(series.updated)}</time>
+        </p>
+        <h1 data-shared-transition={seriesTransition(series.id, 'title')}>{series.title}</h1>
+      </div>
+      {cover && <img class="series-cover" src={cover} width="1200" height="800" alt=""
+        data-shared-transition={seriesTransition(series.id, 'cover')} />}
+    </div>
+  </header>
+  <Archive section="chapter" {series} />
+  <div class="shell"><SharePanel {preview} /></div>
+</BaseLayout>
+
+<style>
+  .series-heading { padding-block: clamp(1rem, 4vw, 2rem) 1.6rem; }
+  .series-intro { display: grid; gap: 1.5rem; align-items: start; margin-top: 1.35rem; }
+  .series-intro.illustrated { grid-template-columns: 1fr minmax(12rem, 18rem); }
+  h1 { width: fit-content; margin: .35rem 0 .65rem; font-size: clamp(2.35rem, 7vw, 4rem); font-weight: 750; letter-spacing: -.06em; line-height: 1.05; }
+  .series-count { display: flex; flex-wrap: wrap; gap: .2rem .65rem; margin: 0; color: var(--muted); font-size: .9rem; }
+  .series-cover { display: block; width: 100%; height: auto; border-radius: 1rem; }
+  @media (max-width: 620px) {
+    .series-intro.illustrated { grid-template-columns: 1fr; gap: 1rem; }
+    .series-cover { aspect-ratio: 2; object-fit: cover; }
+  }
+</style>

@@ -1,0 +1,72 @@
+---
+import { getCollection, render } from 'astro:content';
+import ReaderLayout from '../../layouts/ReaderLayout.astro';
+import EmbeddedPlayer from '../../components/EmbeddedPlayer.astro';
+import { youtubeEmbed } from '../../media';
+import { categoryHref, recommendationCategory } from '../../recommendation-categories';
+import { recommendationTransition } from '../../story';
+import { recommendationPreview } from '../../social';
+
+export async function getStaticPaths() {
+  return (await getCollection('recommendations')).map((entry) => ({
+    params: { id: entry.id },
+    props: { entry }
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, creator, kind, note, cover, coverAlt, url, trailer } = entry.data;
+const titleTransition = recommendationTransition(entry.id);
+const category = recommendationCategory(kind);
+const back = {
+  href: category ? `${categoryHref(category)}#${titleTransition}` : '/recommendations/',
+  label: category?.label ?? 'Recommendations'
+};
+const metadata = creator ? [kind, creator] : [kind];
+const player = youtubeEmbed(trailer ?? url);
+---
+<ReaderLayout {title} description={note}
+  {back}
+  {metadata} {titleTransition} share={recommendationPreview(entry)}>
+  {cover && <img slot="cover" class="recommendation-cover" src={cover} alt={coverAlt ?? ''} decoding="async" />}
+  <Content />
+  <div slot="end" class="source">
+    {player && (
+      <section class="embedded-media" aria-label={trailer ? 'Official trailer' : 'Media player'}>
+        {trailer && <h2>Official trailer</h2>}
+        <EmbeddedPlayer
+          src={player}
+          title={trailer ? `${title} official trailer` : title}
+          label={trailer ? 'Play official trailer' : kind === 'Music' ? 'Play track' : 'Play video'}
+        />
+      </section>
+    )}
+    <section class="source-link" aria-label="Source">
+      <a href={url} title={url}>{url}</a>
+    </section>
+  </div>
+</ReaderLayout>
+
+<style>
+  .recommendation-cover {
+    display: block;
+    width: 100%;
+    max-height: 28rem;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: .85rem;
+  }
+  .source { margin-block-start: 2rem; }
+  .embedded-media { margin-block-end: 1rem; }
+  .embedded-media h2 { margin: 0 0 .65rem; font-size: 1.25rem; letter-spacing: -.025em; }
+  .source-link { text-align: center; padding: .9rem 1rem; border-radius: .85rem; background: var(--surface); }
+  .source-link a {
+    display: block;
+    overflow: hidden;
+    color: var(--accent);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

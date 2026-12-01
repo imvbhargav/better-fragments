@@ -1,0 +1,54 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import ReaderActions from '../components/ReaderActions.astro';
+import SharePanel from '../components/SharePanel.astro';
+import type { SharePreview } from '../social';
+
+interface Props {
+  title: string;
+  description?: string;
+  back: { href: string; label: string };
+  metadata: string[];
+  titleTransition: string;
+  share: SharePreview;
+}
+
+const { title, description, back, metadata, titleTransition, share } = Astro.props;
+---
+<BaseLayout title={`${title} · Between Fragments`} {description} social={share}>
+  <article class="reading shell">
+    <header class="article-head">
+      <ReaderActions {back} />
+      <div class="byline">
+        {metadata.map((value) => <span>{value}</span>)}
+      </div>
+      <h1 data-shared-transition={titleTransition}>{title}</h1>
+      {description && <p class="dek">{description}</p>}
+    </header>
+    <slot name="cover" />
+    <div class="prose"><slot /></div>
+    <slot name="end" />
+    <SharePanel preview={share} />
+    <slot name="navigation" />
+  </article>
+  <slot name="overlay" />
+</BaseLayout>
+
+<style>
+  .reading { padding-block-start: clamp(1.25rem, 4vw, 2.5rem); }
+  .article-head { margin-block-end: 1.55rem; }
+  .byline { display: flex; gap: .5rem 1rem; flex-wrap: wrap; margin-block-start: 1.55rem; color: var(--muted); font-size: .9rem; }
+  h1 { width: fit-content; margin: .38rem 0 0; font-size: clamp(2.4rem, 7vw, 4.65rem); font-weight: 750; letter-spacing: -.065em; line-height: 1; overflow-wrap: anywhere; }
+  .dek { margin: 1rem 0 0; color: var(--muted); font: 1.3rem/1.45 var(--sans); }
+  .prose { margin-block-start: clamp(2rem, 5vw, 3.25rem); font: clamp(1.12rem, 2.2vw, 1.27rem)/1.73 var(--reading); overflow-wrap: anywhere; }
+  .prose:empty { display: none; }
+  .prose :global(:is(h2, h3, h4, h5, h6)) { margin: 2.25rem 0 .65rem; font-family: var(--sans); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+  .prose :global(h2) { font-size: 1.85rem; }
+  .prose :global(h3) { font-size: 1.45rem; }
+  .prose :global(p) { margin: 0 0 1.05rem; }
+  .prose :global(blockquote) { margin: 1.6rem 0; padding: 1rem 1.25rem; border-radius: 1rem; background: var(--surface); }
+  .prose :global(blockquote p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--accent); text-underline-offset: .15em; }
+  .prose :global(pre) { padding: 1rem; overflow-x: auto; border-radius: 1rem; }
+  .prose :global(img) { display: block; max-width: 100%; height: auto; }
+</style>

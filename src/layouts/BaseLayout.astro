@@ -1,0 +1,126 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import { brandPortrait, shorten, sitePreview, type SharePreview } from '../social';
+import '../styles/global.css';
+
+interface Props { title?: string; description?: string; social?: SharePreview; }
+const {
+  title = 'Between Fragments',
+  description = sitePreview.description,
+  social
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const preview = social ?? sitePreview;
+const previewTitle = social?.title ?? title;
+const previewDescription = shorten(social?.description ?? description, 160);
+const previewImage = new URL(preview.cover ?? brandPortrait, Astro.site);
+const imageAlt = preview.cover ? `Cover for ${previewTitle}` : 'Between Fragments portrait';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={previewDescription} />
+    <meta name="theme-color" content="#111110" />
+    <meta name="color-scheme" content="dark" />
+    <style is:inline>html,body{color-scheme:dark;background:#111110}</style>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content="Between Fragments" />
+    <meta property="og:type" content={preview.article ? 'article' : 'website'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={previewTitle} />
+    <meta property="og:description" content={previewDescription} />
+    <meta property="og:image" content={previewImage} />
+    <meta property="og:image:alt" content={imageAlt} />
+    {preview.published && <meta property="article:published_time" content={preview.published.toISOString()} />}
+    {preview.modified && <meta property="article:modified_time" content={preview.modified.toISOString()} />}
+    <meta name="twitter:card" content={preview.cover ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={previewTitle} />
+    <meta name="twitter:description" content={previewDescription} />
+    <meta name="twitter:image" content={previewImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="alternate" type="application/rss+xml" title="Between Fragments" href="/rss.xml" />
+    <link rel="preload" as="font" href="/fonts/google-sans-flex.woff2" type="font/woff2" crossorigin />
+    <title>{title}</title>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <Header />
+    <main id="main-content"><div class="page-content"><slot /></div></main>
+    <footer class="site-footer shell">
+      <p>© {new Date().getUTCFullYear()} Between Fragments</p>
+      <div class="footer-links">
+        <a href="/rss.xml" data-astro-reload>RSS</a>
+        <a href="https://imvbhargav.netlify.app/">About</a>
+      </div>
+    </footer>
+
+<script>
+  import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
+
+  function archiveTab(pathname: string) {
+    if (pathname === '/' || /^\/writings(?:\/|$)/.test(pathname)) return 'writings';
+    if (/^\/recommendations(?:\/|$)/.test(pathname)) return 'recommendations';
+  }
+
+  const shared = (root: Document) => root.querySelectorAll<HTMLElement>('[data-shared-transition]');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let previousRects = new Map<string, DOMRect>();
+
+  document.addEventListener('astro:before-swap', (event) => {
+    const navigation = event as TransitionBeforeSwapEvent;
+    // Keep Astro's DOM swap and history while avoiding full-viewport snapshot compositing.
+    navigation.viewTransition.ready.catch(() => {});
+    navigation.viewTransition.skipTransition();
+    previousRects = new Map();
+    if (reduceMotion.matches || navigation.from.pathname === navigation.to.pathname) return;
+
+    const nextRoot = navigation.newDocument.documentElement;
+    const from = archiveTab(navigation.from.pathname);
+    const to = archiveTab(navigation.to.pathname);
+    nextRoot.dataset.pageMotion = 'enter';
+    if (from && to && from !== to) {
+      nextRoot.dataset.tabMotion = to;
+      return;
+    }
+
+    const incoming = new Set(Array.from(shared(navigation.newDocument), (element) => element.dataset.sharedTransition));
+    for (const element of shared(document)) {
+      const key = element.dataset.sharedTransition;
+      if (!key || !incoming.has(key)) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width && rect.height && rect.bottom > 0 && rect.top < innerHeight) previousRects.set(key, rect);
+    }
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    for (const element of shared(document)) {
+      const key = element.dataset.sharedTransition;
+      const from = key ? previousRects.get(key) : undefined;
+      if (!from) continue;
+      const to = element.getBoundingClientRect();
+      if (!to.width || !to.height || to.bottom <= 0 || to.top >= innerHeight) continue;
+      element.animate?.([
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, transformOrigin: 'top left' },
+        { transform: 'none', transformOrigin: 'top left' }
+      ], { duration: 300, easing: 'cubic-bezier(.22,.8,.25,1)' });
+    }
+    previousRects.clear();
+  });
+</script>
+  </body>
+</html>
+
+<style>
+  .site-footer { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1.5rem; padding-block-end: 1.5rem; color: var(--muted); font-size: .9rem; }
+  .site-footer p { margin: 0; }
+  .footer-links { display: flex; gap: 1.15rem; }
+  .footer-links a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+  .footer-links a:hover, .footer-links a:focus-visible { color: var(--accent); }
+  @media (max-width: 600px) {
+    .site-footer { padding-block-end: calc(1rem + var(--mobile-bottom)); }
+  }
+</style>

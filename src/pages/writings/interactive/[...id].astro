@@ -1,0 +1,102 @@
+---
+import { getCollection, render } from 'astro:content';
+import { interactiveStories } from '../../../interactive-stories';
+import ReaderLayout from '../../../layouts/ReaderLayout.astro';
+
+export async function getStaticPaths() {
+  const stories = interactiveStories(await getCollection('interactiveScenes'));
+  return stories.flatMap(({ id, scenes, opening, metadata, href }) =>
+    Array.from(scenes, ([scene, entry]) => ({
+      params: { id: scene === 'start' ? id : `${id}/${scene}` },
+      props: { id, scene, entry, opening, metadata, href, sceneIds: Array.from(scenes.keys()) }
+    }))
+  );
+}
+
+const { id, scene, entry, opening, metadata, href, sceneIds } = Astro.props;
+const { Content } = await render(entry);
+const isOpening = scene === 'start';
+const share = {
+  title: opening.data.title,
+  description: metadata.dek,
+  cover: metadata.cover,
+  published: metadata.published,
+  label: 'Interactive story',
+  href,
+  article: true
+};
+---
+<ReaderLayout title={entry.data.title} description={isOpening ? metadata.dek : undefined}
+  back={{ href: '/writings/', label: 'Writings' }}
+  metadata={isOpening ? ['Interactive story'] : [opening.data.title]}
+  titleTransition={`interactive-${entry.id.replaceAll('/', '-')}`} {share}>
+  <div data-interactive-story={JSON.stringify({ id, scene, sceneIds, initial: metadata.initial })}>
+    <div data-story-play hidden>
+      <button type="button" class="story-utility" data-story-resume hidden>Resume saved progress</button>
+      <Content />
+      {entry.data.choices.length > 0 && (
+        <div class="story-choices" role="group" aria-labelledby="story-choices-title" data-story-choices hidden>
+          <h2 id="story-choices-title">What do you do?</h2>
+          {entry.data.choices.map((choice) =>
+            <button type="button" class="story-choice" data-story-choice={JSON.stringify(choice)} hidden>
+              <span>{choice.label}</span><span class="choice-arrow" aria-hidden="true">→</span>
+            </button>
+          )}
+        </div>
+      )}
+      <button type="button" class="story-utility story-restart" data-story-restart hidden>Start over</button>
+    </div>
+    <p data-story-start-required hidden><a href={href}>Go to the opening scene</a> to start or resume this story.</p>
+    <noscript><p>Enable JavaScript to make choices and save your progress in this story.</p></noscript>
+  </div>
+</ReaderLayout>
+
+<script>
+  import '../../../interactive-reader';
+</script>
+
+<style>
+  .story-choices {
+    display: grid;
+    gap: .55rem;
+    margin-block-start: 3.6rem;
+  }
+  .story-choices[hidden], .story-choice[hidden] { display: none; }
+  .story-choices h2 {
+    margin: 0 0 .25rem;
+    color: var(--muted);
+    font: 650 .92rem/1.4 var(--sans);
+  }
+  .story-choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 3.35rem;
+    padding: .75rem 1rem;
+    border: 0;
+    border-radius: .7rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: 550 1rem/1.4 var(--sans);
+    text-align: start;
+    cursor: pointer;
+  }
+  .story-choice:hover, .story-choice:focus-visible { background: var(--inset); }
+  .choice-arrow { flex: none; color: var(--accent); font-size: 1.25rem; line-height: 1; }
+  .story-utility {
+    min-height: 2.75rem;
+    padding: .25rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: .9rem/1.4 var(--sans);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    cursor: pointer;
+  }
+  .story-utility:hover, .story-utility:focus-visible { color: var(--accent); }
+  [data-story-resume] { margin-block-end: 1rem; }
+  .story-restart { margin-block-start: 1rem; }
+</style>

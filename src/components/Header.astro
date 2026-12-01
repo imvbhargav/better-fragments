@@ -1,0 +1,142 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: '/', key: 'writings', label: 'Writings', active: path === '/' || path.startsWith('/writings') },
+  { href: '/recommendations/', key: 'recommendations', label: 'Recommendations', shortLabel: 'Reccos', active: path.startsWith('/recommendations') }
+];
+---
+<header class="masthead">
+  <div class="shell bar">
+    <a class="wordmark" href="/">
+      <img class="brand-portrait" src="/images/brand-portrait.webp" width="128" height="128" alt="" />
+      <span>Between Fragments</span>
+    </a>
+    <nav aria-label="Browse the archive" data-mobile-tabs data-active-tab={links.find(({ active }) => active)?.key}>
+      <div class="tab-track">
+        <span class="tab-pill" aria-hidden="true"></span>
+        {links.map(({ href, label, shortLabel, active }) => (
+          <a href={href} data-astro-prefetch="load" class:list={{ active }} aria-current={active ? (path === href ? 'page' : 'location') : undefined}>
+            {shortLabel ? (
+              <><span class="tab-label-full">{label}</span><span class="tab-label-short">{shortLabel}</span></>
+            ) : label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const mobile = matchMedia('(max-width: 600px)');
+  const idleDelay = 3000;
+  const scrollThreshold = 6;
+  let tabs: HTMLElement | null = null;
+  let idleTimer = 0;
+  let lastScrollTop = 0;
+  let topGestureStart: number | undefined;
+
+  function scrollTop() {
+    const bottom = document.documentElement.scrollHeight - window.innerHeight;
+    return Math.max(0, Math.min(window.scrollY, bottom));
+  }
+
+  function scheduleIdle() {
+    window.clearTimeout(idleTimer);
+    if (!mobile.matches || document.hidden || !tabs
+      || tabs.hasAttribute('data-nav-hidden') || tabs.contains(document.activeElement)) return;
+    idleTimer = window.setTimeout(() => setTabsVisible(false), idleDelay);
+  }
+
+  function setTabsVisible(visible: boolean) {
+    if (!tabs) return;
+    tabs.toggleAttribute('data-nav-hidden', !visible && mobile.matches && !tabs.contains(document.activeElement));
+    scheduleIdle();
+  }
+
+  function resetTabs() {
+    window.clearTimeout(idleTimer);
+    tabs = document.querySelector<HTMLElement>('[data-mobile-tabs]');
+    lastScrollTop = scrollTop();
+    topGestureStart = undefined;
+    setTabsVisible(true);
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!mobile.matches) return;
+    const next = scrollTop();
+    const distance = next - lastScrollTop;
+    if (!distance) return;
+    if (Math.abs(distance) < scrollThreshold && next > 0) {
+      scheduleIdle();
+      return;
+    }
+    lastScrollTop = next;
+    setTabsVisible(distance < 0);
+  }, { passive: true });
+
+  // An upward scroll gesture at the top may not produce a scroll event.
+  window.addEventListener('touchstart', (event) => {
+    if (!mobile.matches) return;
+    topGestureStart = scrollTop() === 0 && event.touches.length === 1 ? event.touches[0].clientY : undefined;
+    scheduleIdle();
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (event) => {
+    if (topGestureStart === undefined || event.touches.length !== 1) return;
+    if (event.touches[0].clientY - topGestureStart >= 12 && scrollTop() === 0) {
+      topGestureStart = undefined;
+      setTabsVisible(true);
+    }
+  }, { passive: true });
+
+  document.addEventListener('click', () => {
+    if (mobile.matches && tabs?.hasAttribute('data-nav-hidden') && scrollTop() === 0) {
+      setTabsVisible(true);
+    } else {
+      scheduleIdle();
+    }
+  });
+  document.addEventListener('keydown', scheduleIdle);
+  document.addEventListener('focusin', (event) => {
+    if (event.target instanceof Node && tabs?.contains(event.target)) setTabsVisible(true);
+    else scheduleIdle();
+  });
+  document.addEventListener('focusout', () => queueMicrotask(scheduleIdle));
+  document.addEventListener('visibilitychange', scheduleIdle);
+  document.addEventListener('astro:after-swap', resetTabs);
+  mobile.addEventListener('change', resetTabs);
+  resetTabs();
+</script>
+
+<style>
+  .masthead { padding-block-start: env(safe-area-inset-top, 0px); }
+  .bar { min-height: 5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+  .wordmark { display: inline-flex; align-items: center; gap: .55rem; color: var(--ink); font-size: clamp(1.7rem, 3.5vw, 2.25rem); line-height: 1.05; font-weight: 800; letter-spacing: -.055em; text-decoration: none; }
+  .brand-portrait { display: block; flex: none; width: 2.5rem; height: 2.5rem; border-radius: .65rem; object-fit: cover; background: var(--accent); }
+  .wordmark:hover { color: var(--accent); }
+  .tab-track { --tab-space: .22rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tab-space); padding: var(--tab-space); position: relative; isolation: isolate; border-radius: 2rem; background: var(--surface); }
+  .tab-pill { display: none; position: absolute; z-index: -1; inset-block: var(--tab-space); inset-inline-start: var(--tab-space); width: calc((100% - 3 * var(--tab-space)) / 2); border-radius: 2rem; background: var(--accent); --pill-step: calc(100% + var(--tab-space)); }
+  nav[data-active-tab] .tab-pill { display: block; }
+  nav[data-active-tab="recommendations"] .tab-pill { transform: translateX(var(--pill-step)); }
+  :global(html[data-tab-motion="recommendations"]) .tab-pill { animation: pill-to-recommendations 280ms cubic-bezier(.22,.8,.25,1) both; }
+  :global(html[data-tab-motion="writings"]) .tab-pill { animation: pill-to-writings 280ms cubic-bezier(.22,.8,.25,1) both; }
+  @keyframes pill-to-recommendations { from { transform: translateX(0); } }
+  @keyframes pill-to-writings { from { transform: translateX(var(--pill-step)); } }
+  nav a { display: flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .4rem .85rem; border-radius: 2rem; color: var(--muted); font-size: .9rem; font-weight: 650; text-decoration: none; transition: color 160ms; }
+  nav a:hover { color: var(--ink); }
+  nav a.active { color: var(--bg); }
+  .tab-label-short { display: none; }
+  @media (max-width: 600px) {
+    .bar { justify-content: center; padding-block: clamp(1.5rem, 6vw, 2rem); }
+    .wordmark { max-width: 100%; font-size: clamp(1.95rem, 7vw, 2.2rem); text-align: center; }
+    nav { position: fixed; z-index: 20; inset: auto 0 0; min-height: var(--mobile-bottom); padding: .25rem var(--page-gutter) calc(.4rem + env(safe-area-inset-bottom, 0px)); background: var(--bg); transition: transform 220ms cubic-bezier(.22,.8,.25,1), opacity 160ms ease; }
+    nav[data-nav-hidden]:not(:focus-within) { transform: translateY(100%); opacity: 0; pointer-events: none; }
+    nav a { min-width: 0; padding-inline: .5rem; }
+  }
+  @media (max-width: 24rem) {
+    .wordmark { font-size: clamp(1.55rem, 8vw, 1.9rem); }
+    .brand-portrait { width: 2.15rem; height: 2.15rem; border-radius: .55rem; }
+    .tab-label-full { display: none; }
+    .tab-label-short { display: inline; }
+  }
+</style>

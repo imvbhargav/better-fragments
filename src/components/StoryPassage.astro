@@ -1,0 +1,10 @@
+---
+import type { StoryValues } from '../interactive-stories';
+
+interface Props {
+  when: StoryValues;
+}
+
+const { when } = Astro.props;
+---
+<div data-story-when={JSON.stringify(when)} hidden><slot /></div>

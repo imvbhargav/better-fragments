@@ -1,0 +1,16 @@
+---
+interface Props { href: string; label: string; }
+const { href, label } = Astro.props;
+---
+<a class="reader-back" {href}>
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
+    <path d="M13 8H3m0 0 4-4M3 8l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+  <span><span class="sr-only">Back to </span>{label}</span>
+</a>
+
+<style>
+  .reader-back { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.55rem; padding: .35rem .8rem; border-radius: 2rem; background: var(--surface); color: var(--muted); font-weight: 650; text-decoration: none; transition: color 160ms, background 160ms; }
+  .reader-back:hover { background: var(--inset); color: var(--accent); }
+  svg { flex: none; }
+</style>
