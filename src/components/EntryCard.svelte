@@ -98,7 +98,7 @@
   .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .42rem 0 0; color: var(--muted); font: italic 1rem/1.4 var(--reading); }
   .recommendation .item-copy { align-self: stretch; display: flex; }
   .recommendation .item-content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-  .credits { margin: auto 0 0; padding-block-start: .45rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+  .credits { margin: auto 0 0; padding-block-start: .45rem; color: var(--muted); font-size: .88rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   @media (max-width: 600px) {
     .item-title { font-size: 1.3rem; }
     .large-cover.illustrated, .large-cover.illustrated[rel='prev'] {
