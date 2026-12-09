@@ -14,7 +14,7 @@ const actions = [
 ];
 ---
 <share-panel class="share-panel" data-title={preview.title} data-url={url.href}
-  data-description={preview.description} data-label={preview.label} data-cover={preview.cover}>
+  data-description={preview.description} data-label={preview.label} data-credits={preview.credits} data-cover={preview.cover}>
   <div class="share-prompt">
     <div class="prompt-copy">
       <h2>Know someone who’d enjoy this?</h2>
@@ -42,7 +42,7 @@ const actions = [
       <figure class="share-preview">
         <canvas width={shareCardDimensions.width} height={shareCardDimensions.height} aria-hidden="true" hidden></canvas>
         <p class="preview-state" data-preview-state role="status">Loading preview…</p>
-        <figcaption class="sr-only">{preview.label}. {preview.title}. {preview.description} {url.hostname}</figcaption>
+        <figcaption class="sr-only">{[preview.label, preview.title, preview.credits, preview.description].filter(Boolean).join('. ')} {url.hostname}</figcaption>
       </figure>
       <div class="share-options">
         {actions.map(({ key, label, path }) => (
@@ -103,6 +103,7 @@ const actions = [
           title,
           description: this.dataset.description ?? '',
           label: this.dataset.label ?? '',
+          credits: this.dataset.credits,
           cover: this.dataset.cover,
           hostname: new URL(url).hostname
         })).then(() => {

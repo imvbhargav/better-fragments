@@ -1,5 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
+import { getEntries } from '../content-entries';
 import { interactiveStories } from '../interactive-stories';
 import ArchiveExplorer from './ArchiveExplorer.svelte';
 import { categoryHref, recommendationCategories, type RecommendationCategory } from '../recommendation-categories';
@@ -11,10 +11,9 @@ const props = Astro.props as Props;
 const { section } = props;
 const series = props.section === 'chapter' ? props.series : undefined;
 const category = props.section === 'recommendation' ? props.category : undefined;
-const writings = props.section === 'writing' ? await getCollection('writings') : [];
+const writings = props.section === 'writing' ? await getEntries('writings') : [];
 const recommendations = props.section === 'recommendation'
-  ? (await getCollection('recommendations', ({ data }) => !category || category.kinds.includes(data.kind)))
-    .sort((a, b) => +b.data.added - +a.data.added)
+  ? (await getEntries('recommendations', ({ data }) => !category || category.kinds.includes(data.kind)))
   : [];
 const categories = section === 'recommendation' && !category
   ? recommendationCategories.map((value) => {
@@ -33,16 +32,18 @@ const writingItems = (series?.chapters ?? writings.filter(({ data }) => !data.se
   ...writingCard(entry, series?.cover),
   key: `writing/${entry.id}`,
   description: series ? undefined : entry.data.dek,
+  pinned: !series && Boolean(entry.data.pinned),
   tags: entry.data.tags
 }));
 const interactiveItems = section === 'writing'
-  ? interactiveStories(await getCollection('interactiveScenes')).map(({ id, opening, metadata, href }) => ({
+  ? interactiveStories(await getEntries('interactiveScenes')).map(({ id, opening, metadata, href }) => ({
     key: `interactive/${id}`,
     title: opening.data.title,
     kind: 'Interactive story',
     description: metadata.dek,
     tags: metadata.tags,
     thumbnail: metadata.cover,
+    pinned: Boolean(metadata.pinned),
     href,
     date: +metadata.published
   }))
@@ -56,6 +57,7 @@ const items = section === 'recommendation'
     thumbnail: data.cover,
     largeCover: Boolean(data.cover),
     details: data.creator,
+    pinned: Boolean(data.pinned),
     tags: data.mood,
     titleTransition: recommendationTransition(id),
     date: +data.added,
@@ -72,11 +74,13 @@ const items = section === 'recommendation'
       thumbnail: group.cover,
       largeCover: Boolean(group.cover),
       seriesStatus: group.status,
+      pinned: group.pinned,
       titleTransition: seriesTransition(group.id, 'title'),
       coverTransition: seriesTransition(group.id, 'cover'),
       href: group.href,
       date: group.updated
-    }))].sort((a, b) => b.date - a.date);
+    }))];
+if (section !== 'chapter') items.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.date - a.date);
 ---
 <div class="shell">
   <ArchiveExplorer client:load {items} {section} {categories} />

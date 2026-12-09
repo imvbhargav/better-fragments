@@ -1,6 +1,7 @@
 const youtubeHosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
 
-export function youtubeEmbed(source: string): string | undefined {
+function youtubeVideoId(source?: string): string | undefined {
+  if (!source) return;
   const url = new URL(source);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
 
@@ -14,6 +15,16 @@ export function youtubeEmbed(source: string): string | undefined {
   }
 
   if (video && /^[\w-]{11}$/.test(video)) {
-    return `https://www.youtube-nocookie.com/embed/${video}`;
+    return video;
   }
+}
+
+export function youtubeEmbed(source?: string) {
+  const video = youtubeVideoId(source);
+  return video ? `https://www.youtube-nocookie.com/embed/${video}` : undefined;
+}
+
+export function youtubeThumbnail(source?: string) {
+  const video = youtubeVideoId(source);
+  return video ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : undefined;
 }

@@ -4,11 +4,12 @@ import Header from '../components/Header.astro';
 import { brandPortrait, shorten, sitePreview, type SharePreview } from '../social';
 import '../styles/global.css';
 
-interface Props { title?: string; description?: string; social?: SharePreview; }
+interface Props { title?: string; description?: string; social?: SharePreview; accentColor?: string; }
 const {
   title = 'Between Fragments',
   description = sitePreview.description,
-  social
+  social,
+  accentColor
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const preview = social ?? sitePreview;
@@ -18,12 +19,13 @@ const previewImage = new URL(preview.cover ?? brandPortrait, Astro.site);
 const imageAlt = preview.cover ? `Cover for ${previewTitle}` : 'Between Fragments portrait';
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" style={accentColor ? { '--accent': accentColor } : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={previewDescription} />
     <meta name="theme-color" content="#111110" />
+    <meta name="apple-mobile-web-app-title" content="Between Fragments" />
     <meta name="color-scheme" content="dark" />
     <style is:inline>html,body{color-scheme:dark;background:#111110}</style>
     <link rel="canonical" href={canonical} />
@@ -42,6 +44,8 @@ const imageAlt = preview.cover ? `Cover for ${previewTitle}` : 'Between Fragment
     <meta name="twitter:image" content={previewImage} />
     <meta name="twitter:image:alt" content={imageAlt} />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title="Between Fragments" href="/rss.xml" />
     <link rel="preload" as="font" href="/fonts/google-sans-flex.woff2" type="font/woff2" crossorigin />
     <title>{title}</title>
@@ -54,12 +58,18 @@ const imageAlt = preview.cover ? `Cover for ${previewTitle}` : 'Between Fragment
       <p>© {new Date().getUTCFullYear()} Between Fragments</p>
       <div class="footer-links">
         <a href="/rss.xml" data-astro-reload>RSS</a>
-        <a href="https://imvbhargav.netlify.app/">About</a>
+        <a href="https://imvbhargav.netlify.app/">Portfolio</a>
       </div>
     </footer>
 
 <script>
   import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
+
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch((error) => {
+      console.warn('Offline archive could not be enabled.', error);
+    });
+  }
 
   function archiveTab(pathname: string) {
     if (pathname === '/' || /^\/writings(?:\/|$)/.test(pathname)) return 'writings';

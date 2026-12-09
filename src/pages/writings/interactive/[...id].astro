@@ -1,10 +1,12 @@
 ---
-import { getCollection, render } from 'astro:content';
+import '../../../styles/reader-action.css';
+import { render } from 'astro:content';
+import { getEntries } from '../../../content-entries';
 import { interactiveStories } from '../../../interactive-stories';
 import ReaderLayout from '../../../layouts/ReaderLayout.astro';
 
 export async function getStaticPaths() {
-  const stories = interactiveStories(await getCollection('interactiveScenes'));
+  const stories = interactiveStories(await getEntries('interactiveScenes'));
   return stories.flatMap(({ id, scenes, opening, metadata, href }) =>
     Array.from(scenes, ([scene, entry]) => ({
       params: { id: scene === 'start' ? id : `${id}/${scene}` },
@@ -38,7 +40,7 @@ const share = {
         <div class="story-choices" role="group" aria-labelledby="story-choices-title" data-story-choices hidden>
           <h2 id="story-choices-title">What do you do?</h2>
           {entry.data.choices.map((choice) =>
-            <button type="button" class="story-choice" data-story-choice={JSON.stringify(choice)} hidden>
+            <button type="button" class="story-choice reader-action" data-story-choice={JSON.stringify(choice)} hidden>
               <span>{choice.label}</span><span class="choice-arrow" aria-hidden="true">→</span>
             </button>
           )}
@@ -67,23 +69,6 @@ const share = {
     color: var(--muted);
     font: 650 .92rem/1.4 var(--sans);
   }
-  .story-choice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    width: 100%;
-    min-height: 3.35rem;
-    padding: .75rem 1rem;
-    border: 0;
-    border-radius: .7rem;
-    background: var(--surface);
-    color: var(--ink);
-    font: 550 1rem/1.4 var(--sans);
-    text-align: start;
-    cursor: pointer;
-  }
-  .story-choice:hover, .story-choice:focus-visible { background: var(--inset); }
   .choice-arrow { flex: none; color: var(--accent); font-size: 1.25rem; line-height: 1; }
   .story-utility {
     min-height: 2.75rem;

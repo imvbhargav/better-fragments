@@ -1,5 +1,6 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getEntries } from '../../content-entries';
 import ReaderLayout from '../../layouts/ReaderLayout.astro';
 import EntryCard from '../../components/EntryCard.svelte';
 import ReadingDial from '../../components/ReadingDial.svelte';
@@ -7,7 +8,7 @@ import { chapterTransition, writingCard, writingSeries } from '../../story';
 import { writingPreview } from '../../social';
 
 export async function getStaticPaths() {
-  const writings = await getCollection('writings');
+  const writings = await getEntries('writings');
   const seriesByTitle = new Map(writingSeries(writings).map((series) => [series.title, series]));
 
   return writings.map((entry) => {
@@ -33,12 +34,14 @@ const metadata = [entry.data.readingTime];
 if (series && entry.data.chapter) metadata.unshift(`Chapter ${entry.data.chapter} of ${series.chapters.length}`);
 ---
 <ReaderLayout title={entry.data.title} description={series ? undefined : entry.data.dek}
+  accentColor={entry.data.accentColor ?? entry.data.accent}
   back={{ href: `${series?.href ?? '/'}#${titleTransition}`, label: series?.title ?? 'Writings' }}
   {metadata} {titleTransition} share={writingPreview(entry, series?.cover)}>
   {cover && <img slot="cover" class="cover" src={cover} alt="" width="1200" height="800" fetchpriority="high" decoding="async"
     data-shared-transition={chapterTransition(entry.id, 'cover')} />}
 
   <Content />
+  {series && <span data-current-series={series.href} data-current-chapter={writingCard(entry).href} hidden />}
 
   {(previous || next) && (
     <nav slot="navigation" class="chapter-navigation" aria-label="Chapter navigation">
@@ -48,6 +51,10 @@ if (series && entry.data.chapter) metadata.unshift(`Chapter ${entry.data.chapter
   )}
   <ReadingDial slot="overlay" client:load />
 </ReaderLayout>
+
+<script>
+  import '../../series-reader';
+</script>
 
 <style>
   .cover { display: block; width: 100%; height: auto; aspect-ratio: 2.45; border-radius: 1.15rem; object-fit: cover; }

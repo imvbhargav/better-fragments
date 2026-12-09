@@ -40,8 +40,10 @@ export function writingSeries(entries: CollectionEntry<'writings'>[]) {
       title,
       href: `/writings/series/${id}/`,
       cover: chapters.find(({ data }) => data.cover)?.data.cover,
+      synopsis: chapters.find(({ data }) => data.seriesSynopsis)?.data.seriesSynopsis ?? chapters[0].data.dek,
       chapters,
       status: chapters.find(({ data }) => data.seriesStatus)?.data.seriesStatus ?? 'ongoing',
+      pinned: chapters.some(({ data }) => data.pinned),
       updated: Math.max(...chapters.map(({ data }) => +(data.updated ?? data.published)))
     };
   });

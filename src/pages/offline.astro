@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Offline · Between Fragments" description="Browse the archive while offline.">
+  <section class="shell offline">
+    <h1>You’re offline</h1>
+    <p>This page isn’t available offline. You can still browse the saved archive.</p>
+    <ul>
+      <li><a href="/">Writings</a></li>
+      <li><a href="/recommendations/">Recommendations</a></li>
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .offline { padding-block-start: clamp(2rem, 7vw, 4rem); }
+  h1 { margin: 0 0 .65rem; font-size: clamp(2.1rem, 6vw, 3.6rem); line-height: 1.05; }
+  p { color: var(--muted); font: 1.2rem/1.55 var(--reading); }
+  ul { display: flex; gap: 1.1rem; flex-wrap: wrap; padding: 0; list-style: none; }
+  a { color: var(--accent); text-underline-offset: .15em; }
+</style>

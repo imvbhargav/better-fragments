@@ -1,4 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
+import { youtubeThumbnail } from './media';
 import type { writingSeries } from './story';
 
 export const brandPortrait = '/images/brand-portrait.webp';
@@ -8,6 +9,7 @@ export interface SharePreview {
   title: string;
   description: string;
   label: string;
+  credits?: string;
   cover?: string;
   href?: string;
   published?: Date;
@@ -53,11 +55,14 @@ export function writingPreview({ data, body }: CollectionEntry<'writings'>, seri
 
 export function recommendationPreview({ data, body }: CollectionEntry<'recommendations'>): SharePreview {
   const fallback = [data.kind, data.creator, 'Recommended on Between Fragments'].filter(Boolean).join(' · ');
+  const { links = [] } = data;
   return {
     title: data.title,
     description: shorten(data.note || openingExcerpt(body) || fallback, 160),
-    label: [data.kind, data.creator].filter(Boolean).join(' · '),
-    cover: data.cover,
+    label: data.kind,
+    credits: data.creator,
+    cover: data.cover ?? [data.url, ...links.map(({ url }) => url), data.trailer]
+      .map(youtubeThumbnail).find(Boolean),
     published: data.added,
     article: true
   };
@@ -66,7 +71,7 @@ export function recommendationPreview({ data, body }: CollectionEntry<'recommend
 export function seriesPreview(series: ReturnType<typeof writingSeries>[number]): SharePreview {
   return {
     title: series.title,
-    description: shorten(`Read the chapters of ${series.title} on Between Fragments.`, 160),
+    description: shorten(series.synopsis || `Read the chapters of ${series.title} on Between Fragments.`, 160),
     label: `Series · ${series.chapters.length} ${series.chapters.length === 1 ? 'chapter' : 'chapters'}`,
     cover: series.cover
   };

@@ -21,10 +21,11 @@
 <script lang="ts">
   import { dateLabel, dateValue } from '../dates';
 
-  let { item, heading = 'h2', eager = false, rel }: {
+  let { item, heading = 'h2', eager = false, recommendation = false, rel }: {
     item: CardItem;
     heading?: 'h2' | 'h3';
     eager?: boolean;
+    recommendation?: boolean;
     rel?: 'prev' | 'next';
   } = $props();
 
@@ -42,7 +43,7 @@
   {#if rel}<span class="chapter-direction">{rel === 'prev' ? 'Previous' : 'Next'}</span>{/if}
 {/snippet}
 
-<a class="result" class:illustrated={item.thumbnail} class:large-cover={item.largeCover || item.coverImage} href={item.href} {rel}>
+<a class="result" class:recommendation class:illustrated={item.thumbnail} class:large-cover={item.largeCover || item.coverImage} href={item.href} {rel}>
   {#if item.thumbnail}
     <div class="card-artwork">
       <img src={item.thumbnail} alt="" width="320" height="213" loading={eager ? 'eager' : 'lazy'} decoding="async"
@@ -64,10 +65,11 @@
       {#if item.description}<p class="description">{item.description}</p>{/if}
       <p class="metadata">
         <span>{kind}</span>
-        {#if item.details}<span>{item.details}</span>{/if}
+        {#if item.details && !recommendation}<span>{item.details}</span>{/if}
         {#if item.seriesStatus}<span>{seriesStatusLabel[item.seriesStatus]}</span>{/if}
         <time datetime={dateValue(item.date)}>{dateLabel(item.date)}</time>
       </p>
+      {#if recommendation && item.details}<p class="credits">{item.details}</p>{/if}
     </div>
   </div>
 </a>
@@ -93,7 +95,10 @@
   .title-arrow { --arrow-shift: .18rem; display: inline-block; margin-inline-start: .25em; vertical-align: -.06em; color: var(--lavender); transition: transform 170ms ease, color 170ms ease; }
   [rel='prev'] .title-arrow { --arrow-shift: -.18rem; margin-inline: 0 .25em; }
   .result:hover .title-arrow, .result:focus-visible .title-arrow { color: var(--accent); transform: translateX(var(--arrow-shift)); }
-  .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .42rem 0 0; color: var(--muted); font: 1rem/1.4 var(--sans); }
+  .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: .42rem 0 0; color: var(--muted); font: italic 1rem/1.4 var(--reading); }
+  .recommendation .item-copy { align-self: stretch; display: flex; }
+  .recommendation .item-content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .credits { margin: auto 0 0; padding-block-start: .45rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
   @media (max-width: 600px) {
     .item-title { font-size: 1.3rem; }
     .large-cover.illustrated, .large-cover.illustrated[rel='prev'] {

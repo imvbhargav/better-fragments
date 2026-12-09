@@ -1,5 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
+import '../../styles/reader-action.css';
+import { render } from 'astro:content';
+import { getEntries } from '../../content-entries';
 import ReaderLayout from '../../layouts/ReaderLayout.astro';
 import EmbeddedPlayer from '../../components/EmbeddedPlayer.astro';
 import { youtubeEmbed } from '../../media';
@@ -8,7 +10,7 @@ import { recommendationTransition } from '../../story';
 import { recommendationPreview } from '../../social';
 
 export async function getStaticPaths() {
-  return (await getCollection('recommendations')).map((entry) => ({
+  return (await getEntries('recommendations')).map((entry) => ({
     params: { id: entry.id },
     props: { entry }
   }));
@@ -17,34 +19,45 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 const { title, creator, kind, note, cover, coverAlt, url, trailer } = entry.data;
+const { urlLabel = 'Visit source', links = [] } = entry.data;
 const titleTransition = recommendationTransition(entry.id);
 const category = recommendationCategory(kind);
 const back = {
   href: category ? `${categoryHref(category)}#${titleTransition}` : '/recommendations/',
   label: category?.label ?? 'Recommendations'
 };
-const metadata = creator ? [kind, creator] : [kind];
-const player = youtubeEmbed(trailer ?? url);
+const metadata = creator ? [creator] : [];
+const sourceLinks = url ? [{ label: urlLabel, url }, ...links] : links;
+const trailerPlayer = youtubeEmbed(trailer);
+const player = trailerPlayer ?? sourceLinks.map(({ url }) => youtubeEmbed(url)).find(Boolean);
 ---
-<ReaderLayout {title} description={note}
+<ReaderLayout {title} description={note} accentColor={entry.data.accentColor ?? entry.data.accent}
   {back}
   {metadata} {titleTransition} share={recommendationPreview(entry)}>
   {cover && <img slot="cover" class="recommendation-cover" src={cover} alt={coverAlt ?? ''} decoding="async" />}
   <Content />
   <div slot="end" class="source">
     {player && (
-      <section class="embedded-media" aria-label={trailer ? 'Official trailer' : 'Media player'}>
-        {trailer && <h2>Official trailer</h2>}
+      <section class="embedded-media" aria-label={trailerPlayer ? 'Official trailer' : 'Media player'}>
+        {trailerPlayer && <h2>Official trailer</h2>}
         <EmbeddedPlayer
           src={player}
-          title={trailer ? `${title} official trailer` : title}
-          label={trailer ? 'Play official trailer' : kind === 'Music' ? 'Play track' : 'Play video'}
+          title={trailerPlayer ? `${title} official trailer` : title}
+          label={trailerPlayer ? 'Play official trailer' : kind === 'Music' ? 'Play track' : 'Play video'}
         />
       </section>
     )}
-    <section class="source-link" aria-label="Source">
-      <a href={url} title={url}>{url}</a>
-    </section>
+    <nav class="source-links" aria-label="Recommendation links">
+      {sourceLinks.map(({ label, url }) => (
+        <a class="reader-action" href={url} target="_blank" rel="noopener noreferrer">
+          <span>{label}</span>
+          <svg class="external-link-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"
+            fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6m0-6-9 9m7 1v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6" />
+          </svg>
+        </a>
+      ))}
+    </nav>
   </div>
 </ReaderLayout>
 
@@ -60,13 +73,7 @@ const player = youtubeEmbed(trailer ?? url);
   .source { margin-block-start: 2rem; }
   .embedded-media { margin-block-end: 1rem; }
   .embedded-media h2 { margin: 0 0 .65rem; font-size: 1.25rem; letter-spacing: -.025em; }
-  .source-link { text-align: center; padding: .9rem 1rem; border-radius: .85rem; background: var(--surface); }
-  .source-link a {
-    display: block;
-    overflow: hidden;
-    color: var(--accent);
-    text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .source-links { display: grid; gap: .55rem; }
+  .source-links a { text-decoration: none; overflow-wrap: anywhere; }
+  .external-link-icon { flex: none; color: var(--accent); }
 </style>

@@ -3,7 +3,7 @@
   import { fade, fly } from 'svelte/transition';
   import EntryCard, { type CardItem } from './EntryCard.svelte';
 
-  type Item = CardItem & { key: string; tags: string[]; series?: string };
+  type Item = CardItem & { key: string; tags: string[]; series?: string; pinned: boolean };
 
   let { items, section, categories }: {
     items: Item[];
@@ -37,12 +37,14 @@
       .filter(Boolean).join(' ').toLowerCase()
   })));
   let tokens = $derived(appliedQuery ? appliedQuery.split(' ') : []);
+  let browsingCategories = $derived(Boolean(categories?.length && !tokens.length));
   let results = $derived.by(() => {
     const matches = index
       .filter(({ words }) => tokens.every((token) => words.includes(token)))
       .map(({ item }) => item);
     return latestFirst ? matches.reverse() : matches;
   });
+  let visibleResults = $derived(browsingCategories ? results.filter(({ pinned }) => pinned) : results);
 
   $effect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,8 +151,6 @@
     />
     {#if query}
       <button onclick={clearSearch}>Clear</button>
-    {:else}
-      <kbd aria-hidden="true">/</kbd>
     {/if}
   </div>
   <p class="search-status" class:sr-only={!searching && !appliedQuery} role="status">
@@ -167,7 +167,21 @@
     </div>
   {/if}
   <div class="results-region" id="archive-results" class:pending={searching} aria-busy={searching}>
-  {#if categories?.length && !tokens.length}
+  {#if visibleResults.length}
+    {#if browsingCategories}<h2 class="pinned-heading">Pinned recommendations</h2>{/if}
+    <ul class="result-list">
+      {#each visibleResults as item, index (item.key)}
+        <li id={item.titleTransition}
+          animate:flip={{ duration: motion ? 190 : 0 }}
+          in:fly|global={{ y: 6, duration: motion ? 185 : 0, delay: motion ? Math.min(index, 4) * 15 : 0 }}
+          out:fade={{ duration: motion ? 95 : 0 }}>
+          <EntryCard {item} heading={section === 'writing' || (categories && !browsingCategories) ? 'h2' : 'h3'}
+            eager={index < 5} recommendation={section === 'recommendation'} />
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  {#if browsingCategories && categories}
     <ul class="category-list" class:arrive={motion}>
       {#each categories as category (category.id)}
         <li>
@@ -183,18 +197,7 @@
         </li>
       {/each}
     </ul>
-  {:else if results.length}
-    <ul class="result-list">
-      {#each results as item, index (item.key)}
-        <li id={item.titleTransition}
-          animate:flip={{ duration: motion ? 190 : 0 }}
-          in:fly|global={{ y: 6, duration: motion ? 185 : 0, delay: motion ? Math.min(index, 4) * 15 : 0 }}
-          out:fade={{ duration: motion ? 95 : 0 }}>
-          <EntryCard {item} heading={section === 'writing' || categories ? 'h2' : 'h3'} eager={index < 5} />
-        </li>
-      {/each}
-    </ul>
-  {:else}
+  {:else if !visibleResults.length}
     <div class="empty" class:arrive={motion}>
       <p>{appliedQuery ? 'No matching entries.' : 'There are no entries yet.'}</p>
       {#if appliedQuery}
@@ -227,7 +230,7 @@
   @keyframes search-spin { to { transform: rotate(360deg); } }
   @keyframes search-check-in { from { opacity: 0; transform: translateY(.1rem) rotate(-45deg) scale(.75); } }
   @keyframes search-results-in { from { opacity: .45; transform: translateY(5px); } }
-  button, kbd { padding: .3rem .55rem; border: 0; border-radius: .55rem; background: var(--inset); color: var(--muted); font: inherit; font-size: .88rem; }
+  button { padding: .3rem .55rem; border: 0; border-radius: .55rem; background: var(--inset); color: var(--muted); font: inherit; font-size: .88rem; }
   button { min-height: 2rem; cursor: pointer; }
   button:hover { color: var(--accent); }
   .chapter-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin: 1.25rem .2rem .65rem; }
@@ -235,6 +238,8 @@
   .chapter-order { min-height: 2.75rem; padding: .35rem .8rem; border-radius: 2rem; font-weight: 650; transition: background 160ms, color 160ms; }
   .chapter-order[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
   .result-list { display: grid; gap: .45rem; margin: 1.3rem 0 0; padding: 0; list-style: none; }
+  .pinned-heading { margin: 1.3rem 0 .55rem; font-size: 1.15rem; }
+  .pinned-heading + .result-list { margin-block-start: 0; }
   .chapter-list .result-list { margin-block-start: 0; }
   .result-list li { scroll-margin-top: 1rem; }
   .empty { margin-block-start: 1.3rem; padding: 1.1rem; border-radius: 1rem; background: var(--surface); }
@@ -289,7 +294,6 @@
     .category-list h2 { font-size: 1.3rem; }
   }
   @media(max-width: 560px) {
-    kbd { display: none; }
     .category-list { grid-template-columns: 1fr; }
     .category-list a:not(.illustrated) { min-height: 4.5rem; }
     .category-list .illustrated { min-height: clamp(12.5rem, 58vw, 17rem); }

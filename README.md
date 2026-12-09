@@ -11,6 +11,8 @@ npm run dev
 
 `npm run build` type-checks the project and writes the production site to `dist/`.
 
+The production site is installable from compatible browsers over HTTPS or localhost. After the service worker finishes preparing the archive, published pages, local images, fonts, scripts, and styles are available offline. External links, images hosted elsewhere, and embedded media still require a connection. To try offline browsing locally, run `npm run build` and `npm run preview`.
+
 ## Add writing
 
 Create a `.md` or `.mdx` file in `src/content/writings/`:
@@ -23,13 +25,16 @@ published: 2026-11-29
 readingTime: 5 min read
 tags: [Attention, Notes]
 featured: false
-accent: blue
+pinned: false
+accentColor: "#b6caff"
 ---
 ```
 
 Use MDX when the story needs an interactive Svelte component. Import the component in the MDX file and use `client:visible` or `client:load` to enable interaction. For serial fiction, set the same `series` name on each entry and give each chapter a numeric `chapter` field. Set `cover` to a local image path on a chapter to use it on the series card and page.
 
-A standalone article appears on the Writings feed. A series appears as one card, with its chapters on a separate, ordered index. Set `seriesStatus: completed` in the first chapter to mark the series complete. Otherwise the series is shown as ongoing.
+A standalone article appears on the Writings feed. A series appears as one card, with its chapters on a separate, ordered index. Set `seriesSynopsis` on the first chapter to introduce the whole series. The first chapter’s `dek` is used if no synopsis is set. Set `seriesStatus: completed` in the first chapter to mark the series complete. Otherwise the series is shown as ongoing. The series page can reopen the last chapter visited in the same browser.
+
+Set `pinned: true` to put a writing first in the archive. Set it on a series chapter to pin the whole series card, or inside the `story` block of an interactive story’s opening scene to pin that story.
 
 ## Add an interactive story
 
@@ -100,14 +105,20 @@ note: Why this is worth someone’s time.
 cover: /images/recommendation.webp
 coverAlt: Describe what the cover shows.
 url: https://music.youtube.com/...
+urlLabel: Listen on YouTube Music
 added: 2026-11-29
 mood: [late night, headphones]
 favorite: true
-accent: violet
+pinned: false
+accentColor: "#d6c5fa"
 ---
 ```
 
-Write your full recommendation below the closing `---`. Use `note` for the short description on the card and detail page, and `url` for the original source. Add an optional `cover` using a path to a file in `public/` or an HTTPS image URL. The cover appears on the recommendation card and detail page. Use `coverAlt` to describe an informative image.
+Write your full recommendation below the closing `---`. Use `note` for the short description on the card and detail page, and `url` for the original source. Set `urlLabel` to the text visitors see. It defaults to “Visit source.” To add more links or omit the primary source, use a `links` list with a `label` and `url` for each item. Links open in a new tab. Add an optional `cover` using a path to a file in `public/` or an HTTPS image URL. The cover appears on the recommendation card and detail page. Use `coverAlt` to describe an informative image. Share cards use the cover when provided, or a YouTube thumbnail from the source links or trailer when there is no cover. Store the cover in `public/` if its host blocks cross-origin access needed for PNG exports.
+
+Set an optional `accentColor` to a quoted hex color, such as `"#f7b9ca"`, to set the accent throughout the reader page and its share card.
+
+Set `pinned: true` to show a recommendation above the category grid and first in its category and in matching search results. When several entries are pinned, they appear newest first.
 
 ## GitHub + Netlify
 

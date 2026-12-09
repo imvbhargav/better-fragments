@@ -1,6 +1,6 @@
 import { brandPortrait, type SharePreview } from './social';
 
-type CardContent = Pick<SharePreview, 'title' | 'description' | 'label' | 'cover'> & { hostname: string };
+type CardContent = Pick<SharePreview, 'title' | 'description' | 'label' | 'credits' | 'cover'> & { hostname: string };
 
 function loadImage(path: string) {
   return new Promise<HTMLImageElement | undefined>((resolve) => {
@@ -60,11 +60,13 @@ export async function renderShareCard(canvas: HTMLCanvasElement, content: CardCo
   const token = (name: string) => styles.getPropertyValue(name).trim();
   const sans = token('--sans');
   const reading = token('--reading');
+  const creditsFont = `550 33px ${sans}`;
   const [logo, cover] = await Promise.all([
     loadImage(brandPortrait),
     content.cover ? loadImage(content.cover) : undefined,
     document.fonts.load(`750 72px ${sans}`, `${content.title} ${content.label} Between Fragments`),
-    document.fonts.load(`400 42px ${reading}`, content.description)
+    document.fonts.load(`400 42px ${reading}`, content.description),
+    content.credits ? document.fonts.load(creditsFont, content.credits) : undefined
   ]);
 
   const { width, height } = canvas;
@@ -96,13 +98,17 @@ export async function renderShareCard(canvas: HTMLCanvasElement, content: CardCo
   const headingFont = `750 82px ${sans}`;
   const excerptFont = `400 43px ${reading}`;
   const titleLineHeight = 84;
+  const creditsLineHeight = 38;
   const excerptLineHeight = 47;
   ctx.font = headingFont;
   const titleLines = wrapText(ctx, content.title, textWidth, 2);
+  ctx.font = creditsFont;
+  const creditsLines = content.credits ? wrapText(ctx, content.credits, textWidth, 2) : [];
   ctx.font = excerptFont;
   const excerptLines = wrapText(ctx, content.description, textWidth, 3);
   const excerptTop = height - 96 - excerptLines.length * excerptLineHeight;
-  const titleTop = excerptTop - 18 - titleLines.length * titleLineHeight;
+  const creditsTop = excerptTop - 18 - creditsLines.length * creditsLineHeight;
+  const titleTop = creditsTop - titleLines.length * titleLineHeight - (creditsLines.length ? 8 : 0);
 
   if (logo) drawImage(ctx, logo, inset, 61, 54, 54, 14);
   ctx.fillStyle = token('--ink');
@@ -119,6 +125,9 @@ export async function renderShareCard(canvas: HTMLCanvasElement, content: CardCo
   titleLines.forEach((line, index) => ctx.fillText(line, inset, titleTop + index * titleLineHeight));
 
   ctx.fillStyle = token('--muted');
+  ctx.font = creditsFont;
+  creditsLines.forEach((line, index) => ctx.fillText(line, inset, creditsTop + index * creditsLineHeight));
+
   ctx.font = excerptFont;
   excerptLines.forEach((line, index) => ctx.fillText(line, inset, excerptTop + index * excerptLineHeight));
 

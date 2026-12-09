@@ -1,12 +1,12 @@
-import { getCollection } from 'astro:content';
+import { getEntries } from '../content-entries';
 import { interactiveStories } from '../interactive-stories';
 
 export async function GET({ site }: { site: URL }) {
-  const writings = (await getCollection('writings')).map(({ id, data }) => ({
+  const writings = (await getEntries('writings')).map(({ id, data }) => ({
     ...data,
     href: `/writings/${id}/`
   }));
-  const stories = interactiveStories(await getCollection('interactiveScenes')).map(({ opening, metadata, href }) => ({
+  const stories = interactiveStories(await getEntries('interactiveScenes')).map(({ opening, metadata, href }) => ({
     ...metadata,
     title: opening.data.title,
     href
